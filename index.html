@@ -1,0 +1,42 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2e7d32">
+<link rel="manifest" href="manifest.json"><title>Courses</title>
+<style>
+body{font:17px system-ui;margin:0;background:#f4f6f4;padding-bottom:80px}
+h1{margin:0;padding:14px 16px;background:#2e7d32;color:#fff;font-size:20px;position:sticky;top:0}
+h2{margin:14px 16px 4px;font-size:13px;text-transform:uppercase;color:#555}
+li{list-style:none;background:#fff;margin:2px 8px;padding:12px;border-radius:8px;display:flex;gap:10px;align-items:center}
+li.c span{text-decoration:line-through;color:#999}li span{flex:1}ul{margin:0;padding:0}
+form{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 6px #0002}
+input[type=text]{flex:1;font-size:17px;padding:10px;border:1px solid #ccc;border-radius:8px}
+button{font-size:17px;border:0;border-radius:8px;padding:10px 14px;background:#2e7d32;color:#fff}
+.x{background:none;color:#c62828;padding:4px 8px}.v{background:#888;margin:16px;display:block}
+</style></head><body>
+<h1>🛒 Courses</h1><div id="l"></div><button class="v" id="v">Vider les articles cochés</button>
+<form id="f"><input type="text" id="n" placeholder="Ajouter un article…" autocomplete="off" required><button>+</button></form>
+<script>
+const U="https://nsejfmvmlgpnvcikyyub.supabase.co/rest/v1/rpc/",K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5zZWpmbXZtbGdwbnZjaWt5eXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODAzMjIsImV4cCI6MjExMTk1NjMyMn0.Oc0sC22jrSkJRM0f_o6XwgDU5sRMh2j1mhVOSH37PV0";
+const R={"Fruits & légumes":/pomme|poire|banane|orange|citron|carotte|courgette|tomate|salade|oignon|ail|patate|pomme de terre|fruit|légume|haricot|poireau|champignon|concombre|avocat/i,
+"Boucherie & poisson":/poulet|boeuf|bœuf|steak|haché|jambon|saucisse|lardon|poisson|saumon|dinde|porc|merguez|thon/i,
+"Frais & crèmerie":/lait|yaourt|fromage|beurre|crème|oeuf|œuf|gruyère|mozzarella|compote/i,
+"Épicerie":/pâtes|riz|farine|sucre|huile|sel|conserve|sauce|céréale|biscuit|chocolat|café|thé|pain|semoule|purée|confiture|miel/i,
+"Surgelés":/surgel|glace|frites|nuggets|pizza/i,
+"Boissons":/eau|jus|soda|sirop|vin|bière|coca/i,
+"Maison & hygiène":/papier|lessive|savon|shampo|dentifrice|éponge|sac|couche|lingette|liquide vaisselle|essuie/i};
+const rayon=n=>Object.keys(R).find(k=>R[k].test(n))||"Divers";
+let code=location.hash.slice(1)||localStorage.code;
+if(!code||code.length<16){code=prompt("Code du foyer (16+ caractères, le même pour toute la famille) :")||"";}
+if(code.length<16){document.body.innerHTML="Code trop court. Recharge la page.";throw 0}
+localStorage.code=code;history.replaceState(0,"",location.pathname);
+const rpc=(f,a={})=>fetch(U+f,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify({p_foyer:code,...a})}).then(r=>r.status==204?null:r.json());
+const e=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let busy=0;
+async function load(){if(busy)return;const a=await rpc("liste");if(!Array.isArray(a))return;const g={};
+a.forEach(x=>(g[x.coche?"✔ Pris":x.rayon]??=[]).push(x));
+l.innerHTML=Object.keys(g).sort((p,q)=>(p=="✔ Pris")-(q=="✔ Pris")||p.localeCompare(q)).map(k=>"<h2>"+e(k)+"</h2><ul>"+g[k].map(x=>'<li class="'+(x.coche?"c":"")+'" data-i="'+x.id+'"><input type="checkbox" '+(x.coche?"checked":"")+'><span>'+e(x.nom)+'</span><button class="x">✕</button></li>').join("")+"</ul>").join("")}
+l.onclick=async ev=>{const li=ev.target.closest("li");if(!li)return;busy=1;await rpc(ev.target.className=="x"?"supprimer":"basculer",{p_id:+li.dataset.i});busy=0;load()};
+f.onsubmit=async ev=>{ev.preventDefault();const v=n.value.trim();n.value="";if(v){await rpc("ajouter",{p_nom:v,p_rayon:rayon(v)});load()}};
+v.onclick=async()=>{await rpc("vider_coches");load()};
+load();setInterval(load,4000);document.onvisibilitychange=load;
+</script></body></html>
