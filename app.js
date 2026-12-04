@@ -67,8 +67,10 @@
   };
 
   const state = {
+    onglet: "liste",
     listeId: null,
     articles: [],
+    frequents: [],
     busy: false
   };
 
@@ -76,8 +78,16 @@
   const elForm = document.getElementById("f");
   const elInput = document.getElementById("n");
   const elVider = document.getElementById("v");
+  const elFreq = document.getElementById("freq");
+  const elMenus = document.getElementById("menus");
+  const elTabs = document.getElementById("tabs");
+  const vues = {
+    liste: document.getElementById("vue-liste"),
+    frequents: document.getElementById("vue-frequents"),
+    menus: document.getElementById("vue-menus")
+  };
 
-  const render = () => {
+  const renderArticles = () => {
     const groupes = grouperArticles(state.articles);
     if (!groupes.length) {
       elListe.innerHTML = '<p class="vide">Liste vide.</p>';
@@ -93,6 +103,35 @@
     ).join("");
   };
 
+  const renderFrequents = () => {
+    if (!state.frequents.length) {
+      elFreq.innerHTML = '<li class="vide">Aucun article fréquent pour le moment.</li>';
+      return;
+    }
+    elFreq.innerHTML = state.frequents.map((x, idx) =>
+      '<li data-idx="' + idx + '">' +
+      "<span>" + emo(x.nom) + " " + esc(x.nom) + "</span>" +
+      '<small class="cnt">×' + (Number(x.n) || 1) + "</small></li>"
+    ).join("");
+  };
+
+  const renderMenus = () => {
+    elMenus.innerHTML = '<p class="vide">Menus de la semaine.</p>';
+  };
+
+  const setOnglet = tab => {
+    if (!vues[tab]) return;
+    state.onglet = tab;
+    Object.keys(vues).forEach(k => {
+      vues[k].hidden = k !== tab;
+    });
+    elForm.hidden = tab !== "liste";
+    elTabs.querySelectorAll("button").forEach(btn => {
+      btn.classList.toggle("on", btn.dataset.tab === tab);
+    });
+    load();
+  };
+
   const ensureListe = async () => {
     if (state.listeId !== null) return state.listeId;
     const listes = await rpc("listes_lire");
@@ -105,13 +144,50 @@
   const load = async () => {
     if (state.busy) return;
     try {
+      if (state.onglet === "liste") {
+        const listeId = await ensureListe();
+        if (listeId === null) return;
+        const articles = await rpc("articles_lire", { p_liste: listeId });
+        if (!Array.isArray(articles)) return;
+        state.articles = articles;
+        renderArticles();
+      } else if (state.onglet === "frequents") {
+        const frequents = await rpc("frequents_lire");
+        if (!Array.isArray(frequents)) return;
+        state.frequents = frequents;
+        renderFrequents();
+      } else {
+        renderMenus();
+      }
+    } catch (_) {}
+  };
+
+  elTabs.onclick = ev => {
+    const btn = ev.target.closest("button[data-tab]");
+    if (!btn) return;
+    setOnglet(btn.dataset.tab);
+  };
+
+  elFreq.onclick = async ev => {
+    const li = ev.target.closest("li[data-idx]");
+    if (!li) return;
+    const item = state.frequents[Number(li.dataset.idx)];
+    if (!item) return;
+    state.busy = true;
+    try {
       const listeId = await ensureListe();
       if (listeId === null) return;
-      const articles = await rpc("articles_lire", { p_liste: listeId });
-      if (!Array.isArray(articles)) return;
-      state.articles = articles;
-      render();
-    } catch (_) {}
+      await rpc("article_ajouter", {
+        p_liste: listeId,
+        p_nom: item.nom,
+        p_rayon: item.rayon || rayon(item.nom),
+        p_qte: "",
+        p_par: prenom
+      });
+    } finally {
+      state.busy = false;
+    }
+    setOnglet("liste");
   };
 
   elListe.onclick = async ev => {

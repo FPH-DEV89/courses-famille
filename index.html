@@ -9,7 +9,7 @@
 <title>Courses</title>
 <style>
 *{box-sizing:border-box}
-body{font:17px system-ui,-apple-system,sans-serif;margin:0;background:#f4f6f4;color:#222;padding-bottom:84px}
+body{font:17px system-ui,-apple-system,sans-serif;margin:0;background:#f4f6f4;color:#222;padding-bottom:136px}
 header{position:sticky;top:0;z-index:10;background:#2e7d32;color:#fff}
 h1{margin:0;padding:14px 16px;font-size:20px}
 h2{margin:14px 16px 4px;font-size:13px;text-transform:uppercase;color:#555}
@@ -17,22 +17,47 @@ ul{margin:0;padding:0}
 li{list-style:none;background:#fff;margin:2px 8px;padding:12px;border-radius:8px;display:flex;gap:10px;align-items:center}
 li.c span{text-decoration:line-through;color:#999}
 li span{flex:1}
-form{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 6px #0002}
+.freq li{cursor:pointer}
+.freq li:active{background:#e8f5e9}
+.cnt{font-size:13px;color:#888}
+.dock{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -2px 6px #0002;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+form{display:flex;gap:6px;padding:8px;border-bottom:1px solid #eee}
+form[hidden]{display:none}
 input[type=text]{flex:1;font-size:17px;padding:10px;border:1px solid #ccc;border-radius:8px}
 button{font-size:17px;border:0;border-radius:8px;padding:10px 14px;background:#2e7d32;color:#fff;cursor:pointer}
 .x{background:none;color:#c62828;padding:4px 8px}
 .v{background:#888;margin:16px;display:block}
-.vide{color:#777;text-align:center;padding:32px 16px}
+.tabs{display:flex}
+.tabs button{flex:1;background:none;color:#555;border-radius:0;padding:12px 8px;font-size:15px;font-weight:600;border-top:3px solid transparent}
+.tabs button.on{color:#2e7d32;border-top-color:#2e7d32;background:#f4f9f4}
+.vide{color:#777;text-align:center;padding:32px 16px;background:none}
 </style>
 </head>
 <body>
 <header><h1>🛒 Courses</h1></header>
-<main id="l"></main>
-<button class="v" id="v" type="button">Vider les articles cochés</button>
-<form id="f">
-  <input type="text" id="n" placeholder="Ajouter un article…" autocomplete="off" required>
-  <button type="submit">+</button>
-</form>
+<main>
+  <section id="vue-liste">
+    <div id="l"></div>
+    <button class="v" id="v" type="button">Vider les articles cochés</button>
+  </section>
+  <section id="vue-frequents" hidden>
+    <ul id="freq" class="freq"></ul>
+  </section>
+  <section id="vue-menus" hidden>
+    <div id="menus"></div>
+  </section>
+</main>
+<div class="dock">
+  <form id="f">
+    <input type="text" id="n" placeholder="Ajouter un article…" autocomplete="off" required>
+    <button type="submit">+</button>
+  </form>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="liste" class="on">Liste</button>
+    <button type="button" data-tab="frequents">Fréquents</button>
+    <button type="button" data-tab="menus">Menus</button>
+  </nav>
+</div>
 <script src="emoji.js"></script>
 <script src="app.js"></script>
 </body>
