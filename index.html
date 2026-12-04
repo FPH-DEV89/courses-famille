@@ -24,6 +24,8 @@ const R={"Fruits & légumes":/pomme|poire|banane|orange|citron|carotte|courgette
 "Surgelés":/surgel|glace|frites|nuggets|pizza/i,
 "Boissons":/eau|jus|soda|sirop|vin|bière|coca/i,
 "Maison & hygiène":/papier|lessive|savon|shampo|dentifrice|éponge|sac|couche|lingette|liquide vaisselle|essuie/i};
+const E={"🍎":"pomme","🍐":"poire","🍌":"banane","🍊":"orange|clémentine|mandarine","🍋":"citron","🍓":"fraise","🍇":"raisin","🍉":"past[eè]que","🍑":"pêche|abricot","🥕":"carotte","🥒":"courgette|concombre","🍅":"tomate","🥬":"salade|épinard","🧅":"oignon|échalote","🧄":"\bail\b","🥔":"patate|pomme de terre","🥦":"brocoli|chou","🍄":"champignon","🥑":"avocat","🌽":"maïs","🫑":"poivron","🍆":"aubergine","🥩":"boeuf|bœuf|steak|haché|porc|agneau","🍗":"poulet|dinde|nugget","🥓":"lardon|jambon|bacon","🌭":"saucisse|merguez","🐟":"poisson|saumon|thon|cabillaud","🥛":"lait","🥚":"oeuf|œuf","🧀":"fromage|gruyère|mozzarella|emmental","🧈":"beurre","🍦":"yaourt|crème|glace","🍞":"pain|baguette|brioche","🥐":"croissant","🍝":"pâtes|spaghetti","🍚":"riz|semoule","🥫":"conserve|sauce|haricots","🍫":"chocolat","🍪":"biscuit|gâteau","🍯":"miel|confiture","☕":"café|thé","💧":"\beau\b","🧃":"jus|sirop","🥤":"soda|coca","🍷":"vin","🍺":"bière","🧻":"papier|essuie","🧴":"shampo|savon|lessive|vaisselle","🪥":"dentifrice","🍕":"pizza","🍟":"frites","🧊":"surgel"};
+const emo=n=>Object.keys(E).find(k=>new RegExp(E[k],"i").test(n))||"🛒";
 const rayon=n=>Object.keys(R).find(k=>R[k].test(n))||"Divers";
 let code=location.hash.slice(1)||localStorage.code;
 if(!code||code.length<16){code=prompt("Code du foyer (16+ caractères, le même pour toute la famille) :")||"";}
@@ -34,7 +36,7 @@ const e=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot
 let busy=0;
 async function load(){if(busy)return;const a=await rpc("liste");if(!Array.isArray(a))return;const g={};
 a.forEach(x=>(g[x.coche?"✔ Pris":x.rayon]??=[]).push(x));
-l.innerHTML=Object.keys(g).sort((p,q)=>(p=="✔ Pris")-(q=="✔ Pris")||p.localeCompare(q)).map(k=>"<h2>"+e(k)+"</h2><ul>"+g[k].map(x=>'<li class="'+(x.coche?"c":"")+'" data-i="'+x.id+'"><input type="checkbox" '+(x.coche?"checked":"")+'><span>'+e(x.nom)+'</span><button class="x">✕</button></li>').join("")+"</ul>").join("")}
+l.innerHTML=Object.keys(g).sort((p,q)=>(p=="✔ Pris")-(q=="✔ Pris")||p.localeCompare(q)).map(k=>"<h2>"+e(k)+"</h2><ul>"+g[k].map(x=>'<li class="'+(x.coche?"c":"")+'" data-i="'+x.id+'"><input type="checkbox" '+(x.coche?"checked":"")+'><span>'+emo(x.nom)+' '+e(x.nom)+'</span><button class="x">✕</button></li>').join("")+"</ul>").join("")}
 l.onclick=async ev=>{const li=ev.target.closest("li");if(!li)return;busy=1;await rpc(ev.target.className=="x"?"supprimer":"basculer",{p_id:+li.dataset.i});busy=0;load()};
 f.onsubmit=async ev=>{ev.preventDefault();const v=n.value.trim();n.value="";if(v){await rpc("ajouter",{p_nom:v,p_rayon:rayon(v)});load()}};
 v.onclick=async()=>{await rpc("vider_coches");load()};
