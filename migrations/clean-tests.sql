@@ -1,0 +1,1 @@
+delete from articles where foyer like 'test-%'; delete from listes where foyer like 'test-%'; delete from habitudes where foyer like 'test-%'; delete from presence where foyer like 'test-%'; delete from menus where foyer like 'test-%';
