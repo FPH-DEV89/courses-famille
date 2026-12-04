@@ -1,0 +1,159 @@
+(() => {
+  const U = "https://nsejfmvmlgpnvcikyyub.supabase.co/rest/v1/rpc/";
+  const K = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5zZWpmbXZtbGdwbnZjaWt5eXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODAzMjIsImV4cCI6MjExMTk1NjMyMn0.Oc0sC22jrSkJRM0f_o6XwgDU5sRMh2j1mhVOSH37PV0";
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+
+  const grouperArticles = articles => {
+    const groupes = {};
+    articles.forEach(x => {
+      const cle = x.coche ? "✔ Pris" : (x.rayon || "Divers");
+      (groupes[cle] ??= []).push(x);
+    });
+    const cles = Object.keys(groupes).sort((p, q) => (p === "✔ Pris") - (q === "✔ Pris") || p.localeCompare(q));
+    return cles.map(cle => ({ titre: cle, items: groupes[cle] }));
+  };
+
+  let code = location.hash.slice(1) || localStorage.code;
+  if (!code || code.length < 16) {
+    code = (prompt("Code du foyer (16+ caractères, le même pour toute la famille) :") || "").trim();
+  }
+  if (code.length < 16) {
+    document.body.innerHTML = "Code trop court. Recharge la page.";
+    return;
+  }
+  localStorage.code = code;
+  history.replaceState(0, "", location.pathname);
+
+  let prenom = (localStorage.prenom || "").trim();
+  if (!prenom) {
+    prenom = (prompt("Ton prénom :") || "").trim().slice(0, 30);
+    if (prenom) localStorage.prenom = prenom;
+  }
+
+  const rpc = async (fn, args = {}) => {
+    const res = await fetch(U + fn, {
+      method: "POST",
+      headers: {
+        apikey: K,
+        Authorization: "Bearer " + K,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_foyer: code, ...args })
+    });
+    if (!res.ok) throw new Error("RPC " + fn + " " + res.status);
+    return res.status === 204 ? null : res.json();
+  };
+
+  const state = {
+    listeId: null,
+    articles: [],
+    busy: false
+  };
+
+  const elListe = document.getElementById("l");
+  const elForm = document.getElementById("f");
+  const elInput = document.getElementById("n");
+  const elVider = document.getElementById("v");
+
+  const render = () => {
+    const groupes = grouperArticles(state.articles);
+    if (!groupes.length) {
+      elListe.innerHTML = '<p class="vide">Liste vide.</p>';
+      return;
+    }
+    elListe.innerHTML = groupes.map(g =>
+      "<h2>" + esc(g.titre) + "</h2><ul>" + g.items.map(x =>
+        '<li class="' + (x.coche ? "c" : "") + '" data-i="' + Number(x.id) + '">' +
+        '<input type="checkbox" ' + (x.coche ? "checked" : "") + '>' +
+        "<span>" + emo(x.nom) + " " + esc(x.nom) + "</span>" +
+        '<button class="x" type="button" aria-label="Supprimer">✕</button></li>'
+      ).join("") + "</ul>"
+    ).join("");
+  };
+
+  const ensureListe = async () => {
+    if (state.listeId !== null) return state.listeId;
+    const listes = await rpc("listes_lire");
+    if (Array.isArray(listes) && listes.length) {
+      state.listeId = listes[0].id;
+    }
+    return state.listeId;
+  };
+
+  const load = async () => {
+    if (state.busy) return;
+    try {
+      const listeId = await ensureListe();
+      if (listeId === null) return;
+      const articles = await rpc("articles_lire", { p_liste: listeId });
+      if (!Array.isArray(articles)) return;
+      state.articles = articles;
+      render();
+    } catch (_) {}
+  };
+
+  elListe.onclick = async ev => {
+    const li = ev.target.closest("li");
+    if (!li) return;
+    const id = Number(li.dataset.i);
+    const article = state.articles.find(a => a.id === id);
+    if (!article) return;
+    state.busy = true;
+    try {
+      if (ev.target.classList.contains("x")) {
+        await rpc("article_supprimer", { p_id: id });
+      } else {
+        await rpc("article_etat", { p_id: id, p_coche: !article.coche });
+      }
+    } finally {
+      state.busy = false;
+    }
+    load();
+  };
+
+  elForm.onsubmit = async ev => {
+    ev.preventDefault();
+    const v = elInput.value.trim();
+    elInput.value = "";
+    if (!v) return;
+    state.busy = true;
+    try {
+      const listeId = await ensureListe();
+      if (listeId === null) return;
+      await rpc("article_ajouter", {
+        p_liste: listeId,
+        p_nom: v,
+        p_rayon: rayon(v),
+        p_qte: "",
+        p_par: prenom
+      });
+    } finally {
+      state.busy = false;
+    }
+    load();
+  };
+
+  elVider.onclick = async () => {
+    if (state.listeId === null) return;
+    state.busy = true;
+    try {
+      await rpc("coches_vider", { p_liste: state.listeId });
+    } finally {
+      state.busy = false;
+    }
+    load();
+  };
+
+  load();
+  setInterval(load, 4000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) load();
+  });
+})();
