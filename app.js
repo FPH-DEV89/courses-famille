@@ -67,7 +67,7 @@
   const grouperArticles = articles => {
     const groupes = {};
     articles.forEach(x => {
-      const cle = x.coche ? "✔ Pris" : (x.rayon || "Divers");
+      const cle = x.coche ? "✔ Pris" : (x.rayon && x.rayon !== "Divers" ? x.rayon : rayon(x.nom));
       (groupes[cle] ??= []).push(x);
     });
     const cles = Object.keys(groupes).sort((p, q) => (p === "✔ Pris") - (q === "✔ Pris") || p.localeCompare(q));
@@ -105,6 +105,36 @@
     return res.status === 204 ? null : res.json();
   };
 
+  const lire = (k, d) => { try { return JSON.parse(localStorage[k] || d); } catch (_) { return JSON.parse(d); } };
+  const file = () => lire("file", "[]");
+  const setFile = f => { localStorage.file = JSON.stringify(f); };
+  let flushing = false;
+  // shortcut: une action rejetee par le serveur est abandonnee (pas de reessai), ok pour une liste de courses
+  const flush = async () => {
+    if (flushing) return;
+    flushing = true;
+    try {
+      const f = file();
+      while (f.length) {
+        try { const { tmp, ...args } = f[0].args; await rpc(f[0].fn, args); } catch (e) { if (e instanceof TypeError) break; }
+        f.shift();
+        setFile(f);
+      }
+    } finally { flushing = false; }
+  };
+  const ecrire = async (fn, args, local) => {
+    try {
+      await flush();
+      if (file().length) throw new TypeError("hors ligne");
+      await rpc(fn, args);
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      setFile([...file(), { fn, args }]);
+      local();
+      renderPresence();
+    }
+  };
+
   const savedListeId = Number(localStorage.listeId);
   const state = {
     onglet: "liste",
@@ -138,7 +168,8 @@
   };
 
   const renderPresence = () => {
-    const txt = formaterPresence(state.presence, prenom);
+    const n = file().length;
+    const txt = n ? "Hors ligne : " + n + " modification(s) en attente" : formaterPresence(state.presence, prenom);
     elBandeau.hidden = !txt;
     elBandeau.textContent = txt;
   };
@@ -236,6 +267,7 @@
     const listes = await rpc("listes_lire");
     if (!Array.isArray(listes) || !listes.length) return state.listeId;
     state.listes = listes;
+    localStorage.cacheListes = JSON.stringify(listes);
     if (preferNom) {
       const creee = listes.find(l => l.nom.toLowerCase() === preferNom.toLowerCase());
       if (creee) state.listeId = Number(creee.id);
@@ -260,6 +292,9 @@
 
   const load = async () => {
     if (state.busy) return;
+    await flush();
+    renderPresence();
+    if (file().length) return;
     try {
       const [listeId] = await Promise.all([refreshListes(), refreshPresence()]);
       if (state.onglet === "liste") {
@@ -267,6 +302,7 @@
         const articles = await rpc("articles_lire", { p_liste: listeId });
         if (!Array.isArray(articles)) return;
         state.articles = articles;
+        localStorage["cacheArt" + listeId] = JSON.stringify(articles);
         renderArticles();
       } else if (state.onglet === "frequents") {
         const frequents = await rpc("frequents_lire");
@@ -279,7 +315,19 @@
         state.menus = menus;
         renderMenus();
       }
-    } catch (_) {}
+    } catch (_) {
+      if (state.onglet === "liste" && !state.listes.length) {
+        state.listes = lire("cacheListes", "[]");
+        if (state.listes.length) {
+          if (!state.listes.some(l => Number(l.id) === state.listeId)) state.listeId = Number(state.listes[0].id);
+          renderListes();
+        }
+      }
+      if (state.onglet === "liste" && state.listeId) {
+        state.articles = lire("cacheArt" + state.listeId, "[]");
+        renderArticles();
+      }
+    }
   };
 
   const pingPresence = actif => rpc("presence_ping", { p_par: prenom, p_actif: actif }).catch(() => {});
@@ -426,9 +474,17 @@
     state.busy = true;
     try {
       if (ev.target.classList.contains("x")) {
-        await rpc("article_supprimer", { p_id: id });
-      } else {
-        await rpc("article_etat", { p_id: id, p_coche: !article.coche });
+        await ecrire("article_supprimer", { p_id: id }, () => {
+          state.articles = state.articles.filter(a => Number(a.id) !== id);
+          // shortcut: un article cree hors ligne (id < 0) est retire de la file au lieu d'etre supprime sur le serveur
+          setFile(file().filter(a => !(a.fn === "article_ajouter" && a.args.tmp === id && a.fn !== "article_supprimer")));
+          renderArticles();
+        });
+      } else if (id > 0) { // shortcut: cocher un article cree hors ligne attend la synchro
+        await ecrire("article_etat", { p_id: id, p_coche: !article.coche }, () => {
+          article.coche = !article.coche;
+          renderArticles();
+        });
       }
     } finally {
       state.busy = false;
@@ -445,12 +501,12 @@
     try {
       const listeId = state.listeId ?? await refreshListes();
       if (listeId === null) return;
-      await rpc("article_ajouter", {
-        p_liste: listeId,
-        p_nom: nom,
-        p_rayon: rayon(nom),
-        p_qte: qte,
-        p_par: prenom
+      const args = { p_liste: listeId, p_nom: nom, p_rayon: rayon(nom), p_qte: qte, p_par: prenom };
+      await ecrire("article_ajouter", args, () => {
+        const tmp = -Date.now();
+        setFile(file().map((a, i, t) => (i === t.length - 1 ? { ...a, args: { ...a.args, tmp } } : a)));
+        state.articles.push({ id: tmp, nom, rayon: args.p_rayon, qte, par: prenom, coche: false, liste_id: listeId });
+        renderArticles();
       });
     } finally {
       state.busy = false;
@@ -462,13 +518,18 @@
     if (state.listeId === null) return;
     state.busy = true;
     try {
-      await rpc("coches_vider", { p_liste: state.listeId });
+      await ecrire("coches_vider", { p_liste: state.listeId }, () => {
+        state.articles = state.articles.filter(a => !a.coche);
+        renderArticles();
+      });
     } finally {
       state.busy = false;
     }
     load();
   };
 
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  window.addEventListener("online", load);
   load();
   setInterval(load, 4000);
   document.addEventListener("visibilitychange", () => {
