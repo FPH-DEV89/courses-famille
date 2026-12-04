@@ -290,11 +290,37 @@
     } catch (_) {}
   };
 
+  // relit la derniere liste connue et y rejoue la file d'attente (affichage hors ligne)
+  const depuisCache = () => {
+    if (state.onglet !== "liste") return;
+    if (!state.listes.length) {
+      state.listes = lire("cacheListes", "[]");
+      if (state.listes.length) {
+        if (!state.listes.some(l => Number(l.id) === state.listeId)) state.listeId = Number(state.listes[0].id);
+        renderListes();
+      }
+    }
+    if (!state.listeId) return;
+    let a = lire("cacheArt" + state.listeId, "[]");
+    file().forEach(({ fn, args }) => {
+      if (fn === "article_ajouter" && args.p_liste === state.listeId)
+        a.push({ id: args.tmp, nom: args.p_nom, rayon: args.p_rayon, qte: args.p_qte, par: args.p_par, coche: false });
+      else if (fn === "article_etat") a = a.map(x => (x.id === args.p_id ? { ...x, coche: args.p_coche } : x));
+      else if (fn === "article_supprimer") a = a.filter(x => x.id !== args.p_id);
+      else if (fn === "coches_vider" && args.p_liste === state.listeId) a = a.filter(x => !x.coche);
+    });
+    state.articles = a;
+    renderArticles();
+  };
+
   const load = async () => {
     if (state.busy) return;
     await flush();
     renderPresence();
-    if (file().length) return;
+    if (file().length) {
+      if (!state.articles.length) depuisCache();
+      return;
+    }
     try {
       const [listeId] = await Promise.all([refreshListes(), refreshPresence()]);
       if (state.onglet === "liste") {
@@ -316,17 +342,7 @@
         renderMenus();
       }
     } catch (_) {
-      if (state.onglet === "liste" && !state.listes.length) {
-        state.listes = lire("cacheListes", "[]");
-        if (state.listes.length) {
-          if (!state.listes.some(l => Number(l.id) === state.listeId)) state.listeId = Number(state.listes[0].id);
-          renderListes();
-        }
-      }
-      if (state.onglet === "liste" && state.listeId) {
-        state.articles = lire("cacheArt" + state.listeId, "[]");
-        renderArticles();
-      }
+      depuisCache();
     }
   };
 
