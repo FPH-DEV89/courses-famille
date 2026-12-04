@@ -11,12 +11,18 @@
 *{box-sizing:border-box}
 body{font:17px system-ui,-apple-system,sans-serif;margin:0;background:#f4f6f4;color:#222;padding-bottom:136px}
 header{position:sticky;top:0;z-index:10;background:#2e7d32;color:#fff}
-h1{margin:0;padding:14px 16px;font-size:20px}
+.bandeau{background:#1b5e20;color:#fff;font-size:14px;font-weight:600;padding:8px 16px;text-align:center;border-bottom:1px solid #ffffff26}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px}
+h1{margin:0;font-size:20px}
+.btn-courses{background:#ffffff2e;color:#fff;font-size:13px;padding:7px 11px;border-radius:18px;white-space:nowrap}
+.btn-courses.actif{background:#fff;color:#1b5e20;font-weight:700}
+.btn-courses.actif::before{content:"● ";color:#2e7d32}
 h2{margin:14px 16px 4px;font-size:13px;text-transform:uppercase;color:#555}
 ul{margin:0;padding:0}
 li{list-style:none;background:#fff;margin:2px 8px;padding:12px;border-radius:8px;display:flex;gap:10px;align-items:center}
 li.c span{text-decoration:line-through;color:#999}
 li span{flex:1}
+.par{font-size:12px;color:#888;white-space:nowrap}
 .freq li{cursor:pointer}
 .freq li:active{background:#e8f5e9}
 .cnt{font-size:13px;color:#888}
@@ -34,7 +40,13 @@ button{font-size:17px;border:0;border-radius:8px;padding:10px 14px;background:#2
 </style>
 </head>
 <body>
-<header><h1>🛒 Courses</h1></header>
+<header>
+  <div id="bandeau" class="bandeau" hidden></div>
+  <div class="topbar">
+    <h1>🛒 Courses</h1>
+    <button id="btn-courses" class="btn-courses" type="button" aria-pressed="false">Je fais les courses</button>
+  </div>
+</header>
 <main>
   <section id="vue-liste">
     <div id="l"></div>

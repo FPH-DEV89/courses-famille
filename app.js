@@ -25,6 +25,16 @@
   };
   if (typeof window !== "undefined") window.parseQte = parseQte;
 
+  const formaterPresence = (presents, moi) => {
+    const me = String(moi || "").trim().toLowerCase();
+    const autres = (Array.isArray(presents) ? presents : [])
+      .map(x => String(x?.par || "").trim())
+      .filter(p => p && p.toLowerCase() !== me);
+    if (!autres.length) return "";
+    if (autres.length === 1) return autres[0] + " fait les courses";
+    return autres.join(", ") + " font les courses";
+  };
+
   const grouperArticles = articles => {
     const groupes = {};
     articles.forEach(x => {
@@ -71,9 +81,14 @@
     listeId: null,
     articles: [],
     frequents: [],
+    presence: [],
+    enCourses: false,
     busy: false
   };
+  let presenceTimer = null;
 
+  const elBandeau = document.getElementById("bandeau");
+  const elBtnCourses = document.getElementById("btn-courses");
   const elListe = document.getElementById("l");
   const elForm = document.getElementById("f");
   const elInput = document.getElementById("n");
@@ -87,6 +102,12 @@
     menus: document.getElementById("vue-menus")
   };
 
+  const renderPresence = () => {
+    const txt = formaterPresence(state.presence, prenom);
+    elBandeau.hidden = !txt;
+    elBandeau.textContent = txt;
+  };
+
   const renderArticles = () => {
     const groupes = grouperArticles(state.articles);
     if (!groupes.length) {
@@ -98,6 +119,7 @@
         '<li class="' + (x.coche ? "c" : "") + '" data-i="' + Number(x.id) + '">' +
         '<input type="checkbox" ' + (x.coche ? "checked" : "") + '>' +
         "<span>" + emo(x.nom) + " " + (x.qte ? "<strong>" + esc(x.qte) + "</strong> " : "") + esc(x.nom) + "</span>" +
+        (x.par ? '<small class="par">' + esc(x.par) + "</small>" : "") +
         '<button class="x" type="button" aria-label="Supprimer">✕</button></li>'
       ).join("") + "</ul>"
     ).join("");
@@ -141,9 +163,18 @@
     return state.listeId;
   };
 
+  const refreshPresence = async () => {
+    const presents = await rpc("presence_lire");
+    if (Array.isArray(presents)) {
+      state.presence = presents;
+      renderPresence();
+    }
+  };
+
   const load = async () => {
     if (state.busy) return;
     try {
+      await refreshPresence();
       if (state.onglet === "liste") {
         const listeId = await ensureListe();
         if (listeId === null) return;
@@ -160,6 +191,31 @@
         renderMenus();
       }
     } catch (_) {}
+  };
+
+  const pingPresence = actif => rpc("presence_ping", { p_par: prenom, p_actif: actif }).catch(() => {});
+
+  elBtnCourses.onclick = async () => {
+    if (!state.enCourses) {
+      if (!prenom) {
+        prenom = (prompt("Ton prénom :") || "").trim().slice(0, 30);
+        if (!prenom) return;
+        localStorage.prenom = prenom;
+      }
+      state.enCourses = true;
+      elBtnCourses.classList.add("actif");
+      elBtnCourses.setAttribute("aria-pressed", "true");
+      await pingPresence(true);
+      clearInterval(presenceTimer);
+      presenceTimer = setInterval(() => pingPresence(true), 30000);
+    } else {
+      state.enCourses = false;
+      elBtnCourses.classList.remove("actif");
+      elBtnCourses.setAttribute("aria-pressed", "false");
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+      await pingPresence(false);
+    }
   };
 
   elTabs.onclick = ev => {
@@ -245,6 +301,9 @@
   load();
   setInterval(load, 4000);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) load();
+    if (!document.hidden) {
+      if (state.enCourses && prenom) pingPresence(true);
+      load();
+    }
   });
 })();
