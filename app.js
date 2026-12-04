@@ -1,6 +1,7 @@
 (() => {
   const U = "https://nsejfmvmlgpnvcikyyub.supabase.co/rest/v1/rpc/";
   const K = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5zZWpmbXZtbGdwbnZjaWt5eXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODAzMjIsImV4cCI6MjExMTk1NjMyMn0.Oc0sC22jrSkJRM0f_o6XwgDU5sRMh2j1mhVOSH37PV0";
+  const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
@@ -24,6 +25,34 @@
     return { nom: t, qte: "" };
   };
   if (typeof window !== "undefined") window.parseQte = parseQte;
+
+  const formatDate = d => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const j = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + j;
+  };
+
+  const formatCourt = d =>
+    String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+
+  const lundiDe = date => {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
+  };
+
+  const ajouterJours = (date, n) => {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    d.setDate(d.getDate() + n);
+    return d;
+  };
+
+  const parseIngredients = s =>
+    String(s ?? "")
+      .split(",")
+      .map(x => x.trim())
+      .filter(Boolean);
 
   const formaterPresence = (presents, moi) => {
     const me = String(moi || "").trim().toLowerCase();
@@ -76,12 +105,17 @@
     return res.status === 204 ? null : res.json();
   };
 
+  const savedListeId = Number(localStorage.listeId);
   const state = {
     onglet: "liste",
-    listeId: null,
+    listes: [],
+    listeId: Number.isFinite(savedListeId) && savedListeId > 0 ? savedListeId : null,
     articles: [],
     frequents: [],
     presence: [],
+    semaine: lundiDe(new Date()),
+    menus: [],
+    menuInfo: "",
     enCourses: false,
     busy: false
   };
@@ -89,6 +123,7 @@
 
   const elBandeau = document.getElementById("bandeau");
   const elBtnCourses = document.getElementById("btn-courses");
+  const elListes = document.getElementById("listes");
   const elListe = document.getElementById("l");
   const elForm = document.getElementById("f");
   const elInput = document.getElementById("n");
@@ -106,6 +141,12 @@
     const txt = formaterPresence(state.presence, prenom);
     elBandeau.hidden = !txt;
     elBandeau.textContent = txt;
+  };
+
+  const renderListes = () => {
+    elListes.innerHTML = state.listes.map(l =>
+      '<button type="button" class="ltab' + (Number(l.id) === state.listeId ? " on" : "") + '" data-lid="' + Number(l.id) + '">' + esc(l.nom) + "</button>"
+    ).join("") + '<button type="button" class="ltab ltab-add" data-add-liste="1" aria-label="Nouvelle liste">+</button>';
   };
 
   const renderArticles = () => {
@@ -138,12 +179,49 @@
   };
 
   const renderMenus = () => {
-    elMenus.innerHTML = '<p class="vide">Menus de la semaine.</p>';
+    const parCle = {};
+    state.menus.forEach(m => {
+      parCle[m.jour + "|" + m.repas] = m;
+    });
+    const fin = ajouterJours(state.semaine, 6);
+    const nav =
+      '<div class="semaine-nav">' +
+      '<button type="button" data-sem="-7" aria-label="Semaine précédente">‹</button>' +
+      "<strong>Semaine du " + esc(formatCourt(state.semaine)) + " au " + esc(formatCourt(fin)) + "</strong>" +
+      '<button type="button" data-sem="7" aria-label="Semaine suivante">›</button>' +
+      "</div>";
+
+    const caseHtml = (iso, repas, label) => {
+      const m = parCle[iso + "|" + repas];
+      const ings = m && Array.isArray(m.ingredients) && m.ingredients.length
+        ? '<div class="ings">' + esc(m.ingredients.join(", ")) + "</div>"
+        : "";
+      return '<button type="button" class="case-menu' + (m ? " rempli" : "") + '" data-jour="' + iso + '" data-repas="' + repas + '">' +
+        "<small>" + label + "</small>" +
+        '<div class="plat">' + (m ? esc(m.plat) : "+") + "</div>" +
+        ings + "</button>";
+    };
+
+    const joursHtml = JOURS.map((nomJour, i) => {
+      const d = ajouterJours(state.semaine, i);
+      const iso = formatDate(d);
+      return '<div class="menu-jour">' +
+        '<div class="jour-titre">' + nomJour + " <span>" + formatCourt(d) + "</span></div>" +
+        '<div class="repas-row">' +
+        caseHtml(iso, "midi", "Midi") +
+        caseHtml(iso, "soir", "Soir") +
+        "</div></div>";
+    }).join("");
+
+    elMenus.innerHTML = nav + joursHtml +
+      '<button type="button" class="btn-menu-liste" data-vers-liste="1">Ajouter les ingrédients à la liste</button>' +
+      (state.menuInfo ? '<p class="menu-info">' + esc(state.menuInfo) + "</p>" : "");
   };
 
   const setOnglet = tab => {
     if (!vues[tab]) return;
     state.onglet = tab;
+    state.menuInfo = "";
     Object.keys(vues).forEach(k => {
       vues[k].hidden = k !== tab;
     });
@@ -154,29 +232,37 @@
     load();
   };
 
-  const ensureListe = async () => {
-    if (state.listeId !== null) return state.listeId;
+  const refreshListes = async preferNom => {
     const listes = await rpc("listes_lire");
-    if (Array.isArray(listes) && listes.length) {
-      state.listeId = listes[0].id;
+    if (!Array.isArray(listes) || !listes.length) return state.listeId;
+    state.listes = listes;
+    if (preferNom) {
+      const creee = listes.find(l => l.nom.toLowerCase() === preferNom.toLowerCase());
+      if (creee) state.listeId = Number(creee.id);
     }
+    if (!listes.some(l => Number(l.id) === state.listeId)) {
+      state.listeId = Number(listes[0].id);
+    }
+    localStorage.listeId = String(state.listeId);
+    renderListes();
     return state.listeId;
   };
 
   const refreshPresence = async () => {
-    const presents = await rpc("presence_lire");
-    if (Array.isArray(presents)) {
-      state.presence = presents;
-      renderPresence();
-    }
+    try {
+      const presents = await rpc("presence_lire");
+      if (Array.isArray(presents)) {
+        state.presence = presents;
+        renderPresence();
+      }
+    } catch (_) {}
   };
 
   const load = async () => {
     if (state.busy) return;
     try {
-      await refreshPresence();
+      const [listeId] = await Promise.all([refreshListes(), refreshPresence()]);
       if (state.onglet === "liste") {
-        const listeId = await ensureListe();
         if (listeId === null) return;
         const articles = await rpc("articles_lire", { p_liste: listeId });
         if (!Array.isArray(articles)) return;
@@ -187,7 +273,10 @@
         if (!Array.isArray(frequents)) return;
         state.frequents = frequents;
         renderFrequents();
-      } else {
+      } else if (state.onglet === "menus") {
+        const menus = await rpc("menus_lire", { p_debut: formatDate(state.semaine) });
+        if (!Array.isArray(menus)) return;
+        state.menus = menus;
         renderMenus();
       }
     } catch (_) {}
@@ -218,6 +307,32 @@
     }
   };
 
+  elListes.onclick = async ev => {
+    const addBtn = ev.target.closest("button[data-add-liste]");
+    if (addBtn) {
+      const nom = (prompt("Nom de la nouvelle liste :") || "").trim().slice(0, 40);
+      if (!nom) return;
+      state.busy = true;
+      try {
+        await rpc("liste_creer", { p_nom: nom });
+        await refreshListes(nom);
+      } finally {
+        state.busy = false;
+      }
+      load();
+      return;
+    }
+    const tabBtn = ev.target.closest("button[data-lid]");
+    if (!tabBtn) return;
+    const id = Number(tabBtn.dataset.lid);
+    if (id === state.listeId) return;
+    state.listeId = id;
+    localStorage.listeId = String(id);
+    state.menuInfo = "";
+    renderListes();
+    if (state.onglet === "liste") load();
+  };
+
   elTabs.onclick = ev => {
     const btn = ev.target.closest("button[data-tab]");
     if (!btn) return;
@@ -231,7 +346,7 @@
     if (!item) return;
     state.busy = true;
     try {
-      const listeId = await ensureListe();
+      const listeId = state.listeId ?? await refreshListes();
       if (listeId === null) return;
       await rpc("article_ajouter", {
         p_liste: listeId,
@@ -246,11 +361,67 @@
     setOnglet("liste");
   };
 
+  elMenus.onclick = async ev => {
+    const navBtn = ev.target.closest("button[data-sem]");
+    if (navBtn) {
+      state.semaine = ajouterJours(state.semaine, Number(navBtn.dataset.sem));
+      state.menuInfo = "";
+      load();
+      return;
+    }
+    const versBtn = ev.target.closest("button[data-vers-liste]");
+    if (versBtn) {
+      state.busy = true;
+      try {
+        const listeId = state.listeId ?? await refreshListes();
+        if (listeId === null) return;
+        await rpc("menu_vers_liste", {
+          p_liste: listeId,
+          p_debut: formatDate(state.semaine),
+          p_par: prenom
+        });
+        const listeCourante = state.listes.find(l => Number(l.id) === listeId);
+        state.menuInfo = "Ingrédients ajoutés à " + (listeCourante ? listeCourante.nom : "la liste") + " ✔";
+        renderMenus();
+      } finally {
+        state.busy = false;
+      }
+      return;
+    }
+    const caseBtn = ev.target.closest("button[data-jour]");
+    if (!caseBtn) return;
+    const jour = caseBtn.dataset.jour;
+    const repas = caseBtn.dataset.repas;
+    const existant = state.menus.find(m => m.jour === jour && m.repas === repas);
+    const platRaw = prompt("Plat", existant ? existant.plat : "");
+    if (platRaw === null) return;
+    const plat = platRaw.trim().slice(0, 120);
+    let ing = [];
+    if (plat) {
+      const defIng = existant && Array.isArray(existant.ingredients) ? existant.ingredients.join(", ") : "";
+      const ingRaw = prompt("Ingrédients (séparés par des virgules)", defIng);
+      if (ingRaw === null) return;
+      ing = parseIngredients(ingRaw);
+    }
+    state.busy = true;
+    try {
+      await rpc("menu_enregistrer", {
+        p_jour: jour,
+        p_repas: repas,
+        p_plat: plat,
+        p_ing: ing
+      });
+    } finally {
+      state.busy = false;
+    }
+    load();
+  };
+
   elListe.onclick = async ev => {
     const li = ev.target.closest("li");
     if (!li) return;
     const id = Number(li.dataset.i);
-    const article = state.articles.find(a => a.id === id);
+    const article = state.articles.find(a => Number(a.id) === id);
     if (!article) return;
     state.busy = true;
     try {
@@ -272,7 +443,7 @@
     if (!nom) return;
     state.busy = true;
     try {
-      const listeId = await ensureListe();
+      const listeId = state.listeId ?? await refreshListes();
       if (listeId === null) return;
       await rpc("article_ajouter", {
         p_liste: listeId,

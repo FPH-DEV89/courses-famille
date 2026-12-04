@@ -17,6 +17,11 @@ h1{margin:0;font-size:20px}
 .btn-courses{background:#ffffff2e;color:#fff;font-size:13px;padding:7px 11px;border-radius:18px;white-space:nowrap}
 .btn-courses.actif{background:#fff;color:#1b5e20;font-weight:700}
 .btn-courses.actif::before{content:"● ";color:#2e7d32}
+.listes{display:flex;gap:6px;padding:0 10px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.listes::-webkit-scrollbar{display:none}
+.ltab{background:#ffffff24;color:#fff;font-size:14px;padding:6px 12px;border-radius:16px;white-space:nowrap;flex:0 0 auto}
+.ltab.on{background:#fff;color:#2e7d32;font-weight:700}
+.ltab-add{padding:6px 12px;font-weight:700}
 h2{margin:14px 16px 4px;font-size:13px;text-transform:uppercase;color:#555}
 ul{margin:0;padding:0}
 li{list-style:none;background:#fff;margin:2px 8px;padding:12px;border-radius:8px;display:flex;gap:10px;align-items:center}
@@ -26,6 +31,21 @@ li span{flex:1}
 .freq li{cursor:pointer}
 .freq li:active{background:#e8f5e9}
 .cnt{font-size:13px;color:#888}
+.semaine-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid #e0e0e0}
+.semaine-nav button{padding:6px 14px;font-size:18px;background:#e8f5e9;color:#2e7d32}
+.semaine-nav strong{font-size:15px;text-align:center}
+.menu-jour{margin:8px;background:#fff;border-radius:10px;padding:10px;box-shadow:0 1px 2px #0001}
+.jour-titre{font-size:14px;font-weight:700;color:#2e7d32;margin-bottom:6px;display:flex;justify-content:space-between}
+.jour-titre span{color:#777;font-weight:400}
+.repas-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.case-menu{text-align:left;background:#f7f9f7;color:#333;border:1px dashed #c8d6c8;border-radius:8px;padding:8px 10px;min-height:60px;display:flex;flex-direction:column;gap:3px}
+.case-menu.rempli{background:#eef7ee;border:1px solid #a5d6a7}
+.case-menu small{font-size:11px;text-transform:uppercase;color:#666;letter-spacing:.3px}
+.case-menu .plat{font-size:15px;font-weight:600;color:#222;word-break:break-word}
+.case-menu:not(.rempli) .plat{color:#999;font-weight:400}
+.case-menu .ings{font-size:12px;color:#666;word-break:break-word}
+.btn-menu-liste{display:block;width:calc(100% - 16px);margin:14px 8px 8px;padding:12px;font-weight:600}
+.menu-info{text-align:center;color:#2e7d32;font-size:14px;margin:4px 8px 12px;font-weight:600}
 .dock{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -2px 6px #0002;padding-bottom:env(safe-area-inset-bottom);z-index:10}
 form{display:flex;gap:6px;padding:8px;border-bottom:1px solid #eee}
 form[hidden]{display:none}
@@ -46,6 +66,7 @@ button{font-size:17px;border:0;border-radius:8px;padding:10px 14px;background:#2
     <h1>🛒 Courses</h1>
     <button id="btn-courses" class="btn-courses" type="button" aria-pressed="false">Je fais les courses</button>
   </div>
+  <div id="listes" class="listes"></div>
 </header>
 <main>
   <section id="vue-liste">
