@@ -10,6 +10,21 @@
     "'": "&#39;"
   }[c]));
 
+  const QTE_TOKEN = "(?:[x×]\\s?\\d+|\\d+[x×]|\\d+(?:[.,]\\d+)?(?:\\s?(?:kg|mg|ml|cl|dl|g|l))?)";
+  const RE_DEBUT_QTE = new RegExp("^(" + QTE_TOKEN + ")\\s+(.+)$", "i");
+  const RE_FIN_QTE = new RegExp("^(.+?)\\s+(" + QTE_TOKEN + ")$", "i");
+
+  const parseQte = s => {
+    const t = String(s ?? "").trim();
+    if (!t) return { nom: "", qte: "" };
+    const m1 = RE_DEBUT_QTE.exec(t);
+    if (m1) return { nom: m1[2].trim(), qte: m1[1].trim() };
+    const m2 = RE_FIN_QTE.exec(t);
+    if (m2) return { nom: m2[1].trim(), qte: m2[2].trim() };
+    return { nom: t, qte: "" };
+  };
+  if (typeof window !== "undefined") window.parseQte = parseQte;
+
   const grouperArticles = articles => {
     const groupes = {};
     articles.forEach(x => {
@@ -72,7 +87,7 @@
       "<h2>" + esc(g.titre) + "</h2><ul>" + g.items.map(x =>
         '<li class="' + (x.coche ? "c" : "") + '" data-i="' + Number(x.id) + '">' +
         '<input type="checkbox" ' + (x.coche ? "checked" : "") + '>' +
-        "<span>" + emo(x.nom) + " " + esc(x.nom) + "</span>" +
+        "<span>" + emo(x.nom) + " " + (x.qte ? "<strong>" + esc(x.qte) + "</strong> " : "") + esc(x.nom) + "</span>" +
         '<button class="x" type="button" aria-label="Supprimer">✕</button></li>'
       ).join("") + "</ul>"
     ).join("");
@@ -120,18 +135,18 @@
 
   elForm.onsubmit = async ev => {
     ev.preventDefault();
-    const v = elInput.value.trim();
+    const { nom, qte } = parseQte(elInput.value);
     elInput.value = "";
-    if (!v) return;
+    if (!nom) return;
     state.busy = true;
     try {
       const listeId = await ensureListe();
       if (listeId === null) return;
       await rpc("article_ajouter", {
         p_liste: listeId,
-        p_nom: v,
-        p_rayon: rayon(v),
-        p_qte: "",
+        p_nom: nom,
+        p_rayon: rayon(nom),
+        p_qte: qte,
         p_par: prenom
       });
     } finally {
