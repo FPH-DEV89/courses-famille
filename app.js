@@ -145,6 +145,7 @@
     presence: [],
     semaine: lundiDe(new Date()),
     menus: [],
+    stock: [],
     menuInfo: "",
     enCourses: false,
     busy: false
@@ -160,11 +161,13 @@
   const elVider = document.getElementById("v");
   const elFreq = document.getElementById("freq");
   const elMenus = document.getElementById("menus");
+  const elStock = document.getElementById("stock");
   const elTabs = document.getElementById("tabs");
   const vues = {
     liste: document.getElementById("vue-liste"),
     frequents: document.getElementById("vue-frequents"),
-    menus: document.getElementById("vue-menus")
+    menus: document.getElementById("vue-menus"),
+    stock: document.getElementById("vue-stock")
   };
 
   const renderPresence = () => {
@@ -249,6 +252,18 @@
       (state.menuInfo ? '<p class="menu-info">' + esc(state.menuInfo) + "</p>" : "");
   };
 
+  const renderStock = () => {
+    const auj = formatDate(new Date());
+    const dans = d => Math.round((new Date(d) - new Date(auj)) / 864e5);
+    elStock.innerHTML = state.stock.length ? state.stock.map(x => {
+      const j = x.dlc ? dans(x.dlc) : null;
+      const cl = j === null ? "" : j <= 1 ? " rouge" : j <= 4 ? " orange" : "";
+      return '<li data-i="' + Number(x.id) + '"><span>' + emo(x.nom) + " " + esc(x.nom) + "</span>" +
+        '<small class="dlc' + cl + '">' + (x.dlc ? (j < 0 ? "périmé " : "") + x.dlc.split("-").reverse().slice(0, 2).join("/") : "sans DLC") + "</small>" +
+        '<button class="x" type="button" aria-label="Supprimer">✕</button></li>';
+    }).join("") : '<li class="vide">Stock vide.</li>';
+  };
+
   const setOnglet = tab => {
     if (!vues[tab]) return;
     state.onglet = tab;
@@ -257,6 +272,7 @@
       vues[k].hidden = k !== tab;
     });
     elForm.hidden = tab !== "liste";
+    if (tab === "stock") state.stock = lire("cacheStock", "[]"), renderStock();
     elTabs.querySelectorAll("button").forEach(btn => {
       btn.classList.toggle("on", btn.dataset.tab === tab);
     });
@@ -335,6 +351,12 @@
         if (!Array.isArray(frequents)) return;
         state.frequents = frequents;
         renderFrequents();
+      } else if (state.onglet === "stock") {
+        const stock = await rpc("stock_lire");
+        if (!Array.isArray(stock)) return;
+        state.stock = stock;
+        localStorage.cacheStock = JSON.stringify(stock);
+        renderStock();
       } else if (state.onglet === "menus") {
         const menus = await rpc("menus_lire", { p_debut: formatDate(state.semaine) });
         if (!Array.isArray(menus)) return;
@@ -423,6 +445,51 @@
       state.busy = false;
     }
     setOnglet("liste");
+  };
+
+  // photo reduite (1280 px) puis lecture par l'Edge Function extract-label de TraqHACCP (nom + DLC)
+  const SCAN = "https://hxwwihttelptohorakto.supabase.co/functions/v1/extract-label";
+  const SCAN_K = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4d3dpaHR0ZWxwdG9ob3Jha3RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3MDczODMsImV4cCI6MjEwNTI4MzM4M30.Px-2i-M0F135a0P1ZWzFIaZAidXGquQSo_a2I85C1xg";
+  const lireEtiquette = async f => {
+    const bmp = await createImageBitmap(f);
+    const r = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const res = await fetch(SCAN, {
+      method: "POST",
+      headers: { apikey: SCAN_K, Authorization: "Bearer " + SCAN_K, "Content-Type": "application/json" },
+      body: JSON.stringify({ image: c.toDataURL("image/jpeg", 0.8).split(",")[1], mimeType: "image/jpeg" }),
+      signal: AbortSignal.timeout(25000)
+    });
+    const j = await res.json();
+    if (!res.ok || !j.success) throw new Error(j.error || "scan " + res.status);
+    return j.data;
+  };
+
+  const ajouterStock = async (nom0, dlc0) => {
+    const nom = (prompt("Produit", nom0) || "").trim().slice(0, 80);
+    if (!nom) return;
+    const dlc = (prompt("DLC (AAAA-MM-JJ, vide si aucune)", dlc0) || "").trim();
+    if (dlc && !/^\d{4}-\d\d-\d\d$/.test(dlc)) return alert("Date invalide : " + dlc);
+    await rpc("stock_ajouter", { p_nom: nom, p_dlc: dlc });
+    load();
+  };
+
+  document.getElementById("stock-add").onclick = () => ajouterStock("", "");
+  document.getElementById("scan").onchange = async ev => {
+    const f = ev.target.files[0];
+    ev.target.value = "";
+    if (!f) return;
+    let d = {};
+    try { d = await lireEtiquette(f); } catch (e) { alert("Scan impossible (" + e.message + "), saisis à la main."); }
+    ajouterStock(d.name || "", d.dlcDate || "");
+  };
+
+  elStock.onclick = async ev => {
+    if (!ev.target.classList.contains("x")) return;
+    await rpc("stock_supprimer", { p_id: Number(ev.target.closest("li").dataset.i) });
+    load();
   };
 
   elMenus.onclick = async ev => {
