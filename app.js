@@ -162,11 +162,13 @@
   const elFreq = document.getElementById("freq");
   const elMenus = document.getElementById("menus");
   const elStock = document.getElementById("stock");
+  const elTodo = document.getElementById("todo");
   const elTabs = document.getElementById("tabs");
   const vues = {
     liste: document.getElementById("vue-liste"),
     frequents: document.getElementById("vue-frequents"),
     menus: document.getElementById("vue-menus"),
+    todo: document.getElementById("vue-todo"),
     stock: document.getElementById("vue-stock")
   };
 
@@ -264,6 +266,22 @@
     }).join("") : '<li class="vide">Stock vide.</li>';
   };
 
+  const renderTodo = () => {
+    const auj = formatDate(new Date());
+    const noms = [...new Set([prenom, ...state.todo.map(x => x.pour)].filter(Boolean))];
+    document.getElementById("todo-noms").innerHTML = noms.map(n => '<option value="' + esc(n) + '">').join("");
+    const grp = {};
+    state.todo.forEach(x => {
+      const k = x.fait ? "✔ Fait" : !x.echeance ? "Sans date" : x.echeance < auj ? "En retard" : x.echeance === auj ? "Aujourd'hui" : x.echeance.split("-").reverse().join("/");
+      (grp[k] ??= []).push(x);
+    });
+    elTodo.innerHTML = state.todo.length ? Object.entries(grp).map(([k, a]) =>
+      '<div class="todo-j' + (k === "En retard" ? " rouge" : "") + '">' + esc(k) + "</div><ul>" + a.map(x =>
+        '<li data-i="' + Number(x.id) + '"' + (x.fait ? ' class="c"' : "") + '><input type="checkbox" aria-label="Fait"' + (x.fait ? " checked" : "") + "><span>" + esc(x.titre) + "</span>" +
+        (x.pour ? '<small class="pour">' + esc(x.pour) + "</small>" : "") +
+        '<button class="x" type="button" aria-label="Supprimer">✕</button></li>').join("") + "</ul>").join("") : '<li class="vide">Rien à faire 🎉</li>';
+  };
+
   const setOnglet = tab => {
     if (!vues[tab]) return;
     state.onglet = tab;
@@ -272,6 +290,7 @@
       vues[k].hidden = k !== tab;
     });
     elForm.hidden = tab !== "liste";
+    if (tab === "todo") state.todo = lire("cacheTodo", "[]"), renderTodo();
     if (tab === "stock") state.stock = lire("cacheStock", "[]"), renderStock();
     elTabs.querySelectorAll("button").forEach(btn => {
       btn.classList.toggle("on", btn.dataset.tab === tab);
@@ -351,6 +370,12 @@
         if (!Array.isArray(frequents)) return;
         state.frequents = frequents;
         renderFrequents();
+      } else if (state.onglet === "todo") {
+        const todo = await rpc("todo_lire");
+        if (!Array.isArray(todo)) return;
+        state.todo = todo;
+        localStorage.cacheTodo = JSON.stringify(todo);
+        renderTodo();
       } else if (state.onglet === "stock") {
         const stock = await rpc("stock_lire");
         if (!Array.isArray(stock)) return;
@@ -484,6 +509,24 @@
     let d = {};
     try { d = await lireEtiquette(f); } catch (e) { alert("Scan impossible (" + e.message + "), saisis à la main."); }
     ajouterStock(d.name || "", d.dlcDate || "");
+  };
+
+  document.getElementById("todo-f").onsubmit = async ev => {
+    ev.preventDefault();
+    const t = document.getElementById("todo-t"), d = document.getElementById("todo-d"), p = document.getElementById("todo-p");
+    await rpc("todo_ajouter", { p_titre: t.value, p_echeance: d.value, p_pour: p.value });
+    t.value = d.value = p.value = "";
+    load();
+  };
+
+  elTodo.onclick = async ev => {
+    const li = ev.target.closest("li[data-i]");
+    if (!li) return;
+    const p_id = Number(li.dataset.i);
+    if (ev.target.classList.contains("x")) await rpc("todo_supprimer", { p_id });
+    else if (ev.target.type === "checkbox") await rpc("todo_etat", { p_id, p_fait: ev.target.checked });
+    else return;
+    load();
   };
 
   elStock.onclick = async ev => {
