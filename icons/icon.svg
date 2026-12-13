@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full opaque square background (no rounded corners: iOS rounds automatically) -->
+  <rect x="0" y="0" width="512" height="512" fill="#ffd84a"/>
+
+  <!-- Hard neo-brutalist offset shadow (solid ink, 14px offset, zero blur) -->
+  <g transform="translate(14 14)" fill="#14213d" stroke="#14213d" stroke-width="20" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Chimney shadow -->
+    <rect x="326" y="92" width="48" height="76" rx="10"/>
+    <!-- House body shadow -->
+    <path d="M 96 202 L 249 92 L 402 202 L 402 396 Q 402 428 370 428 L 128 428 Q 96 428 96 396 Z"/>
+    <!-- Overhanging roof cap shadow -->
+    <path d="M 249 68 L 426 196 L 400 232 L 249 124 L 98 232 L 72 196 Z"/>
+  </g>
+
+  <!-- Chimney -->
+  <rect x="326" y="92" width="48" height="76" rx="10" fill="#ff5d3b" stroke="#14213d" stroke-width="20" stroke-linejoin="round"/>
+
+  <!-- House body (crisp white interior canvas) -->
+  <path d="M 96 202 L 249 92 L 402 202 L 402 396 Q 402 428 370 428 L 128 428 Q 96 428 96 396 Z" fill="#ffffff" stroke="#14213d" stroke-width="20" stroke-linejoin="round"/>
+
+  <!-- Thick overhanging pitched roof cap -->
+  <path d="M 249 68 L 426 196 L 400 232 L 249 124 L 98 232 L 72 196 Z" fill="#ff5d3b" stroke="#14213d" stroke-width="20" stroke-linejoin="round"/>
+
+  <!-- Symbol 1 (Top Center): Family Heart -->
+  <path d="M 249 266 C 218 244 200 225 200 205 C 200 189 212 178 226 178 C 237 178 245 185 249 193 C 253 185 261 178 272 178 C 286 178 298 189 298 205 C 298 225 280 244 249 266 Z" fill="#ff5d3b" stroke="#14213d" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Symbol 2 (Bottom Left): Checked Todo Box -->
+  <g>
+    <rect x="128" y="290" width="98" height="98" rx="20" fill="#2e9e5b" stroke="#14213d" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M 155 340 L 171 356 L 203 321" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Symbol 3 (Bottom Right): Shopping Cart -->
+  <g>
+    <!-- Cart basket -->
+    <path d="M 281 308 L 370 308 L 358 357 L 294 357 Z" fill="#ffd84a" stroke="#14213d" stroke-width="14" stroke-linejoin="round"/>
+    <!-- Cart handle & frame -->
+    <path d="M 259 294 L 277 294 L 294 357 L 358 357" fill="none" stroke="#14213d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Cart wheels -->
+    <circle cx="304" cy="382" r="12.5" fill="#14213d"/>
+    <circle cx="350" cy="382" r="12.5" fill="#14213d"/>
+  </g>
+</svg>
