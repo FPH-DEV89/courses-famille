@@ -69,7 +69,7 @@ form button{width:50px;font-size:26px;padding:0}
 .tabs button.on{color:var(--ink)}
 .tabs button.on svg{background:var(--jaune);border-color:var(--ink)}
 .dlc{font-size:13px;color:var(--mute);white-space:nowrap;font-weight:700}.dlc.rouge{color:#c62828}.dlc.orange{color:#e65100}
-.stock-bar{display:flex;gap:8px;padding:12px 14px}.stock-bar button,.stock-bar label{flex:1;text-align:center;background:var(--acc);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 8px;font-size:15px;font-weight:800;box-shadow:3px 3px 0 var(--ink)}.stock-bar input{display:none}
+.stock-bar{display:flex;gap:8px;padding:12px 14px}.stock-bar button,.stock-bar label{flex:1;text-align:center;background:var(--acc);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 8px;font-size:15px;font-weight:800;box-shadow:3px 3px 0 var(--ink)}.stock-bar input{display:none}#stock-cat{display:block;width:calc(100% - 28px);margin:0 14px 8px;padding:10px;font:800 15px inherit;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:12px}
 .todo-j{margin:14px 16px 8px;font-size:14px;font-weight:800}.todo-j.rouge{color:#c62828}
 li.c .pour{text-decoration:none}
 .pour{font-size:12px;font-weight:700;background:var(--jaune);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:1px 8px;white-space:nowrap}
@@ -100,6 +100,7 @@ li.c .pour{text-decoration:none}
       <label>📷 Scanner une étiquette<input type="file" id="scan" accept="image/*" capture="environment"></label>
       <button type="button" id="stock-add">+ À la main</button>
     </div>
+    <select id="stock-cat" aria-label="Filtrer par catégorie"></select>
     <ul id="stock"></ul>
   </section>
   <section id="vue-todo" hidden>

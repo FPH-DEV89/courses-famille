@@ -145,6 +145,7 @@
     presence: [],
     semaine: lundiDe(new Date()),
     menus: [],
+    stockCat: "",
     stock: [],
     menuInfo: "",
     enCourses: false,
@@ -255,10 +256,17 @@
       (state.menuInfo ? '<p class="menu-info">' + esc(state.menuInfo) + "</p>" : "");
   };
 
+  const elCat = document.getElementById("stock-cat");
+  elCat.onchange = () => { state.stockCat = elCat.value; renderStock(); };
   const renderStock = () => {
     const auj = formatDate(new Date());
     const dans = d => Math.round((new Date(d) - new Date(auj)) / 864e5);
-    elStock.innerHTML = state.stock.length ? state.stock.map(x => {
+    const cats = [...new Set(state.stock.map(x => rayon(x.nom)))].sort();
+    if (!cats.includes(state.stockCat)) state.stockCat = "";
+    elCat.innerHTML = '<option value="">Toutes les catégories</option>' + cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + "</option>").join("");
+    const garde = state.stock.filter(x => !state.stockCat || rayon(x.nom) === state.stockCat);
+    elCat.value = state.stockCat || "";
+    elStock.innerHTML = garde.length ? garde.map(x => {
       const j = x.dlc ? dans(x.dlc) : null;
       const cl = j === null ? "" : j <= 1 ? " rouge" : j <= 4 ? " orange" : "";
       return '<li data-i="' + Number(x.id) + '"><span>' + emo(x.nom) + " " + esc(x.nom) + "</span>" +
