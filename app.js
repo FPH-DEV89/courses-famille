@@ -235,7 +235,8 @@
       return '<button type="button" class="case-menu' + (m ? " rempli" : "") + '" data-jour="' + iso + '" data-repas="' + repas + '">' +
         "<small>" + label + "</small>" +
         '<div class="plat">' + (m ? esc(m.plat) : "+") + "</div>" +
-        ings + "</button>";
+        ings + (m ? '<span class="avis">' + [[1, "👍"], [-1, "👎"]].map(([v, e]) =>
+          '<span role="button" aria-label="' + (v > 0 ? "J'aime" : "Je n'aime pas") + '" data-avis="' + v + '"' + (m.avis === v ? ' class="on"' : "") + ">" + e + "</span>").join("") + "</span>" : "") + "</button>";
     };
 
     const joursHtml = JOURS.map((nomJour, i) => {
@@ -571,6 +572,15 @@
     if (!caseBtn) return;
     const jour = caseBtn.dataset.jour;
     const repas = caseBtn.dataset.repas;
+    const pouce = ev.target.closest("[data-avis]");
+    if (pouce) {
+      const m = state.menus.find(x => x.jour === jour && x.repas === repas);
+      const v = Number(pouce.dataset.avis);
+      state.busy = true;
+      try { await rpc("menu_avis", { p_jour: jour, p_repas: repas, p_avis: m && m.avis === v ? 0 : v }); } finally { state.busy = false; }
+      load();
+      return;
+    }
     const existant = state.menus.find(m => m.jour === jour && m.repas === repas);
     if (existant && existant.recette && !caseBtn.dataset.edit) {
       document.getElementById("recette-t").textContent = existant.plat;
