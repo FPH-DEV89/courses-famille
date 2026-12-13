@@ -50,6 +50,9 @@ input[type=checkbox]:checked{background:var(--acc) url("data:image/svg+xml,%3Csv
 .case-menu:not(.rempli) .plat{color:var(--mute);font-weight:400}
 .case-menu .ings{font-size:12px;color:var(--ink);word-break:break-word}
 .btn-menu-liste{display:block;width:calc(100% - 28px);margin:14px;padding:12px;font-weight:800}
+#recette{width:calc(100% - 24px);max-width:520px;max-height:85vh;overflow:auto;border:3px solid var(--ink);border-radius:14px;padding:14px;background:#fff;color:var(--ink)}
+#recette h2{margin:0 0 8px;font-size:18px}#recette-c{white-space:pre-wrap;font-size:15px;line-height:1.45;margin-bottom:12px}
+#recette button{font:800 16px inherit;width:auto;height:auto;min-width:110px;padding:10px 14px;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:10px;margin-right:8px}
 .menu-info{text-align:center;font-size:14px;margin:4px 14px 12px;font-weight:700}
 .dock{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:4px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);z-index:10}
 form{display:flex;gap:8px;padding:10px 12px}
@@ -128,6 +131,7 @@ li.c .pour{text-decoration:none}
   </nav>
 </div>
 <script src="emoji.js"></script>
+<dialog id="recette"><h2 id="recette-t"></h2><div id="recette-c"></div><form method="dialog"><button id="recette-m" type="button">Modifier</button> <button>Fermer</button></form></dialog>
 <script src="app.js"></script>
 </body>
 </html>

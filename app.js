@@ -535,6 +535,11 @@
     load();
   };
 
+  document.getElementById("recette-m").onclick = () => {
+    const dlg = document.getElementById("recette"); dlg.close();
+    const b = elMenus.querySelector('button[data-jour="' + dlg.dataset.jour + '"][data-repas="' + dlg.dataset.repas + '"]');
+    b.dataset.edit = "1"; b.click(); delete b.dataset.edit;
+  };
   elMenus.onclick = async ev => {
     const navBtn = ev.target.closest("button[data-sem]");
     if (navBtn) {
@@ -567,6 +572,14 @@
     const jour = caseBtn.dataset.jour;
     const repas = caseBtn.dataset.repas;
     const existant = state.menus.find(m => m.jour === jour && m.repas === repas);
+    if (existant && existant.recette && !caseBtn.dataset.edit) {
+      document.getElementById("recette-t").textContent = existant.plat;
+      document.getElementById("recette-c").textContent = existant.recette;
+      const dlg = document.getElementById("recette");
+      dlg.dataset.jour = jour; dlg.dataset.repas = repas;
+      dlg.showModal();
+      return;
+    }
     const platRaw = prompt("Plat", existant ? existant.plat : "");
     if (platRaw === null) return;
     const plat = platRaw.trim().slice(0, 120);
