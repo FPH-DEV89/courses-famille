@@ -8,3 +8,8 @@ self.onfetch = e => {
   e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true })));
 };
+self.onpush = e => {
+  const d = e.data ? e.data.json() : {};
+  e.waitUntil(self.registration.showNotification(d.title || "Courses", { body: d.body, icon: "icons/icon-192.png", tag: "courses" }));
+};
+self.onnotificationclick = e => { e.notification.close(); e.waitUntil(clients.openWindow("./")); };

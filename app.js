@@ -475,6 +475,7 @@
         p_qte: "",
         p_par: prenom
       });
+      notifier();
     } finally {
       state.busy = false;
     }
@@ -568,6 +569,7 @@
           p_debut: formatDate(state.semaine),
           p_par: prenom
         });
+        notifier();
         const listeCourante = state.listes.find(l => Number(l.id) === listeId);
         state.menuInfo = "Ingrédients ajoutés à " + (listeCourante ? listeCourante.nom : "la liste") + " ✔";
         renderMenus();
@@ -665,6 +667,7 @@
         state.articles.push({ id: tmp, nom, rayon: args.p_rayon, qte, par: prenom, coche: false, liste_id: listeId });
         renderArticles();
       });
+      notifier();
     } finally {
       state.busy = false;
     }
@@ -684,6 +687,35 @@
     }
     load();
   };
+
+  // Web Push: l'autre personne est prevenue a chaque ajout (iOS >= 16.4, appli sur l'ecran d'accueil)
+  const VAPID = "BCKMKnaX7_k-IraTEZV7PSZnXY8tanY6ZUsPpSRAV1w8DGI6obvjYK7bGsLxCjggLBg18birso3VQAvBR-R7mRc";
+  const elNotif = document.getElementById("btn-notif");
+  const abonner = async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(VAPID.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const abo = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await rpc("push_abonner", { p_par: prenom, p_abo: abo.toJSON() });
+  };
+  const notifier = () => fetch(U.replace("/rest/v1/rpc/", "/functions/v1/push"), {
+    method: "POST",
+    headers: { apikey: K, Authorization: "Bearer " + K, "Content-Type": "application/json" },
+    body: JSON.stringify({ foyer: code, par: prenom })
+  }).catch(() => {});
+  const pushOk = "serviceWorker" in navigator && "PushManager" in window;
+  if (pushOk && Notification.permission === "granted") abonner().catch(() => {});
+  else if (Notification.permission !== "denied") {
+    elNotif.hidden = false;
+    elNotif.onclick = async () => {
+      if (!pushOk) return alert("Pour les notifications : iOS 16.4 minimum, puis Partager > Sur l'écran d'accueil, et rouvre l'appli depuis l'icône.");
+      if (!prenom) return alert("Renseigne d'abord ton prénom (recharge la page).");
+      try {
+        if (await Notification.requestPermission() !== "granted") return;
+        await abonner();
+        elNotif.hidden = true;
+      } catch (e) { alert("Notifications impossibles : " + e.message); }
+    };
+  }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   window.addEventListener("online", load);

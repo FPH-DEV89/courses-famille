@@ -19,6 +19,7 @@ header{position:sticky;top:0;z-index:10;background:var(--jaune);color:var(--ink)
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 10px}
 h1{margin:0;font-size:26px;font-weight:900}
 .btn-courses{background:#fff;color:var(--ink);font-size:14px;font-weight:800;padding:8px 12px;border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
+.btns{display:flex;gap:8px}.btn-courses[hidden]{display:none}
 .btn-courses.actif{background:var(--acc);color:#fff}
 .btn-courses.actif::before{content:"● ";color:#fff}
 .listes{display:flex;gap:8px;padding:0 16px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -84,7 +85,7 @@ li.c .pour{text-decoration:none}
   <div id="bandeau" class="bandeau" hidden></div>
   <div class="topbar">
     <h1>Hub Famille</h1>
-    <button id="btn-courses" class="btn-courses" type="button" aria-pressed="false">Je fais les courses</button>
+    <span class="btns"><button id="btn-notif" class="btn-courses" type="button" hidden>🔔 Notifs</button> <button id="btn-courses" class="btn-courses" type="button" aria-pressed="false">Je fais les courses</button></span>
   </div>
   <div id="listes" class="listes"></div>
 </header>
